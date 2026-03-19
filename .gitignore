@@ -1,0 +1,21 @@
+# 빌드 결과물
+*.exe
+*.obj
+*.o
+
+# 대용량 인라인 HTML (라이브러리 포함 버전)
+.code/RAM Analyzer.html
+
+# 참고 문서 폴더 (로컬 전용)
+.reference document/
+
+# 스킬 폴더 (로컬 전용)
+.skills-main/
+
+# 임시 파일
+*.tmp
+*.log
+
+# Windows 시스템 파일
+Thumbs.db
+desktop.ini

@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RAM Analyzer v2.0 | DAEATI</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+    :root {
+      --bg:       #0f1117;
+      --surface:  #1a1f2e;
+      --surf2:    #242938;
+      --surf3:    #2d3348;
+      --border:   #333a50;
+      --accent:   #4f8ef7;
+      --accent2:  #6aa3ff;
+      --green:    #34d058;
+      --yellow:   #f0b429;
+      --red:      #f85149;
+      --text:     #e8edf5;
+      --muted:    #6b7590;
+      --radius:   14px;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+    /* ── Header ── */
+    .header{
+      background:linear-gradient(135deg,#0f1117,#1a1f2e);
+      border-bottom:1px solid var(--border);
+      padding:0 32px;height:64px;
+      display:flex;align-items:center;gap:14px;
+      position:sticky;top:0;z-index:200;
+    }
+    .logo{
+      width:38px;height:38px;border-radius:10px;
+      background:linear-gradient(135deg,var(--accent),#7ab8ff);
+      display:flex;align-items:center;justify-content:center;
+      font-size:18px;font-weight:800;color:#fff;
+    }
+    .header h1{font-size:17px;font-weight:700;}
+    .header p{font-size:11px;color:var(--muted);}
+    .badge{
+      margin-left:auto;
+      background:rgba(79,142,247,.13);border:1px solid rgba(79,142,247,.35);
+      color:var(--accent2);padding:4px 12px;border-radius:20px;
+      font-size:11px;font-weight:600;letter-spacing:.03em;
+    }
+    /* ── Layout ── */
+    .wrap{max-width:1280px;margin:0 auto;padding:28px 20px;}
+    /* ── Tabs ── */
+    .tabs{display:flex;gap:4px;margin-bottom:24px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:5px;}
+    .tab{
+      flex:1;padding:9px 0;border-radius:9px;border:none;background:transparent;
+      color:var(--muted);font-size:13px;font-weight:500;font-family:'Inter',sans-serif;
+      cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:7px;
+    }
+    .tab:hover{color:var(--text);}
+    .tab.active{background:var(--surf2);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.3);}
+    .tab-icon{font-size:16px;}
+    /* ── Card ── */
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px;margin-bottom:20px;}
+    .card-title{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+    .card-title::before{content:'';display:inline-block;width:3px;height:13px;background:var(--accent);border-radius:2px;}
+    /* ── Setting row ── */
+    .setting-row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;}
+    .field{display:flex;flex-direction:column;gap:5px;min-width:160px;}
+    .field label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;}
+    .field input,.field select{
+      background:var(--surf2);border:1px solid var(--border);border-radius:9px;
+      padding:9px 12px;color:var(--text);font-size:14px;font-family:'Inter',sans-serif;
+      outline:none;transition:border-color .2s,box-shadow .2s;
+    }
+    .field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,142,247,.15);}
+    .field input::placeholder{color:var(--muted);}
+    /* ── Table ── */
+    .tbl-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border);}
+    table{width:100%;border-collapse:collapse;font-size:13px;}
+    thead th{
+      background:var(--surf2);padding:10px 12px;text-align:left;
+      font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;
+      letter-spacing:.06em;border-bottom:1px solid var(--border);white-space:nowrap;
+    }
+    tbody tr{border-bottom:1px solid rgba(51,58,80,.5);}
+    tbody tr:hover{background:rgba(255,255,255,.018);}
+    tbody td{padding:8px 10px;vertical-align:middle;}
+    tbody td input{
+      background:var(--surf2);border:1px solid var(--border);border-radius:7px;
+      padding:7px 9px;color:var(--text);font-size:13px;font-family:'Inter',sans-serif;
+      width:100%;outline:none;transition:border-color .2s;
+    }
+    tbody td input:focus{border-color:var(--accent);}
+    /* ── Buttons ── */
+    .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;border:none;font-family:'Inter',sans-serif;transition:all .18s;white-space:nowrap;}
+    .btn-primary{background:var(--accent);color:#fff;}
+    .btn-primary:hover{background:var(--accent2);transform:translateY(-1px);}
+    .btn-success{background:rgba(52,208,88,.13);border:1px solid rgba(52,208,88,.35);color:var(--green);}
+    .btn-success:hover{background:rgba(52,208,88,.22);}
+    .btn-outline{background:transparent;border:1px solid var(--border);color:var(--text);}
+    .btn-outline:hover{border-color:var(--accent);color:var(--accent);}
+    .btn-danger{background:transparent;border:1px solid transparent;color:var(--muted);padding:7px 9px;}
+    .btn-danger:hover{color:var(--red);border-color:var(--red);}
+    .btn-lg{padding:11px 26px;font-size:14px;border-radius:10px;}
+    .action-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px;}
+    /* ── Stats ── */
+    .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:22px;}
+    .stat{background:var(--surf2);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center;}
+    .stat-val{font-size:26px;font-weight:800;color:var(--accent2);}
+    .stat-lbl{font-size:10.5px;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:.06em;}
+    /* ── Result badge ── */
+    .badge-ok{background:rgba(52,208,88,.13);color:var(--green);padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700;}
+    .badge-ng{background:rgba(240,180,41,.13);color:var(--yellow);padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700;}
+    /* ── RBD ── */
+    #rbdWrap{background:var(--surf2);border-radius:12px;border:1px solid var(--border);padding:16px;min-height:320px;overflow:auto;}
+    #rbdSvg{width:100%;min-height:300px;}
+    .rbd-toolbar{display:flex;gap:8px;align-items:center;margin-bottom:12px;}
+    .rbd-legend{display:flex;gap:20px;font-size:12px;color:var(--muted);}
+    .rbd-dot{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;}
+    /* ── Toast ── */
+    .toast{position:fixed;bottom:22px;right:22px;background:var(--surface);border:1px solid var(--green);color:var(--green);padding:11px 18px;border-radius:10px;font-size:13px;font-weight:500;opacity:0;transition:opacity .3s;z-index:999;}
+    .toast.show{opacity:1;}
+    /* ── Section vis ── */
+    .section{display:none;}
+    .section.active{display:block;}
+    /* ── Color helpers ── */
+    .c-good{color:var(--green);font-weight:700;}
+    .c-warn{color:var(--yellow);font-weight:700;}
+    .c-info{color:var(--accent2);font-weight:700;}
+    .c-muted{color:var(--muted);}
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar{width:6px;height:6px;}
+    ::-webkit-scrollbar-track{background:var(--surf2);}
+    ::-webkit-scrollbar-thumb{background:var(--surf3);border-radius:3px;}
+    @media(max-width:700px){.wrap{padding:14px 10px;}.header{padding:0 14px;}}
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="logo">R</div>
+  <div>
+    <h1>RAM Analyzer</h1>
+    <p>DAEATI Co., Ltd.&nbsp;|&nbsp;RAMS-601-15-ST001 v3.6</p>
+  </div>
+  <span class="badge">T1 Support Tool&nbsp;v2.0</span>
+</header>
+
+<div class="wrap">
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('input')" id="tab-input">
+      <span class="tab-icon">📋</span> 입력 &amp; 설정
+    </button>
+    <button class="tab" onclick="showTab('result')" id="tab-result">
+      <span class="tab-icon">📊</span> 분석 결과
+    </button>
+    <button class="tab" onclick="showTab('rbd')" id="tab-rbd">
+      <span class="tab-icon">🔷</span> RBD 다이어그램
+    </button>
+  </div>
+
+  <!-- ══ TAB: INPUT ══ -->
+  <div class="section active" id="sec-input">
+
+    <!-- 분석 설정 -->
+    <div class="card">
+      <div class="card-title">분석 설정</div>
+      <div class="setting-row">
+        <div class="field">
+          <label>목표 신뢰수준 (%)</label>
+          <input type="number" id="conf" value="95" min="50" max="99.99" step="0.01" placeholder="95"/>
+        </div>
+        <div class="field">
+          <label>지원 년수 (yr)</label>
+          <input type="number" id="yrs" value="10" min="1" max="50"/>
+        </div>
+        <div class="field">
+          <label>반환 주기 (개월)</label>
+          <input type="number" id="retPeriod" value="6" min="1" max="120"/>
+        </div>
+        <div class="field">
+          <label>시스템 구성</label>
+          <select id="sysType">
+            <option value="series">직렬 (Series)</option>
+            <option value="parallel">병렬 (Parallel)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- 부품 목록 -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div class="card-title" style="margin-bottom:0">부품 목록</div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-outline" onclick="addRow()">+ 행 추가</button>
+          <label class="btn btn-outline" style="cursor:pointer;">
+            📂 Excel 불러오기
+            <input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="loadExcel(event)"/>
+          </label>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table id="inputTable">
+          <thead>
+            <tr>
+              <th style="width:40px">#</th>
+              <th style="min-width:160px">부품명</th>
+              <th style="min-width:90px">수량 (ea)</th>
+              <th style="min-width:140px">고장률 λ (/hr)</th>
+              <th style="min-width:90px">MTTR (hr)</th>
+              <th style="min-width:90px">구성</th>
+              <th style="width:46px"></th>
+            </tr>
+          </thead>
+          <tbody id="inputBody"></tbody>
+        </table>
+      </div>
+      <div class="action-row">
+        <button class="btn btn-primary btn-lg" onclick="calculate()">▶&nbsp;계산 실행</button>
+        <button class="btn btn-outline" onclick="resetAll()">초기화</button>
+      </div>
+    </div>
+
+  </div><!-- /sec-input -->
+
+  <!-- ══ TAB: RESULT ══ -->
+  <div class="section" id="sec-result">
+    <div class="card">
+      <div class="card-title">분석 요약</div>
+      <div class="stat-grid" id="statGrid"></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div class="card-title" style="margin-bottom:0">부품별 상세 결과</div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-success" onclick="exportCSV()">↓ CSV 저장</button>
+          <button class="btn btn-success" onclick="exportExcel()">↓ Excel 저장</button>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>부품명</th><th>수량</th><th>고장률 λ</th>
+              <th>MTBF (hr)</th><th>시스템 MTBF (hr)</th><th>가용도 (%)</th>
+              <th>예상 고장수</th><th>예비품 수량</th><th>달성 신뢰수준 (%)</th><th>판정</th>
+            </tr>
+          </thead>
+          <tbody id="resultBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div><!-- /sec-result -->
+
+  <!-- ══ TAB: RBD ══ -->
+  <div class="section" id="sec-rbd">
+    <div class="card">
+      <div class="card-title">RBD (Reliability Block Diagram)</div>
+      <div class="rbd-toolbar">
+        <button class="btn btn-outline" onclick="zoomRbd(1.2)">＋ 확대</button>
+        <button class="btn btn-outline" onclick="zoomRbd(0.83)">－ 축소</button>
+        <button class="btn btn-outline" onclick="zoomRbd(1,'reset')">↺ 초기화</button>
+        <span class="c-muted" style="font-size:12px;margin-left:8px;" id="rbdZoomTxt">Zoom 100%</span>
+      </div>
+      <div class="rbd-legend">
+        <span><span class="rbd-dot" style="background:#4f8ef7;"></span>정상 블록</span>
+        <span><span class="rbd-dot" style="background:#34d058;"></span>목표 충족</span>
+        <span><span class="rbd-dot" style="background:#f0b429;"></span>목표 미달</span>
+      </div>
+      <div id="rbdWrap" style="margin-top:14px;">
+        <svg id="rbdSvg"></svg>
+      </div>
+    </div>
+  </div><!-- /sec-rbd -->
+
+</div><!-- /wrap -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===========================================================
+   RAM Analyzer v2.0 — JS Calculation Engine
+   Mirror of: ram_calc.c (RAMS-601-15-ST001 v3.6)
+   Coding Standard: en50716-c-coding
+   =========================================================== */
+
+const EPSILON        = 1e-15;
+const HOURS_PER_YEAR = 8760;
+const MAX_SPARE      = 200;
+
+/* ── Poisson CDF (log-space) — mirrors CalcPoissonCdf() ── */
+function poissonCdf(mu, n) {
+  if (Math.abs(mu) < EPSILON || mu <= 0) return 1.0;
+  const logMu = Math.log(mu);
+  let   logP  = -mu;
+  let   cdf   = Math.exp(logP);
+  for (let k = 1; k <= n; k++) {
+    logP += logMu - Math.log(k);
+    if (logP < -700) break;
+    cdf  += Math.exp(logP);
+    if (cdf >= 1) { cdf = 1; break; }
+  }
+  return cdf;
+}
+
+/* ── Per-item calculation — mirrors RamCalcItem() ── */
+function calcItem(qty, lambda, mttr, yrs, conf) {
+  if (lambda <= 0 || qty <= 0) return null;
+  const mtbf    = 1 / lambda;
+  const sysMtbf = mtbf / qty;
+  const avail   = (mtbf / (mtbf + mttr)) * 100;
+  const expFail = (yrs * HOURS_PER_YEAR) / sysMtbf;
+  let   spare   = 0, achieved = 0;
+  for (let n = 0; n <= MAX_SPARE; n++) {
+    const cdf = poissonCdf(expFail, n);
+    if (cdf >= conf) { spare = n; achieved = cdf; break; }
+    if (n === MAX_SPARE) { spare = n; achieved = cdf; }
+  }
+  return { mtbf, sysMtbf, avail, expFail, spare, achieved };
+}
+
+/* ── Row management ── */
+let rowId = 0;
+const defaults = [
+  { name:'ATP Computer',              qty:2, lam:'5e-6',  mttr:4,  cfg:'series' },
+  { name:'Traction Motor Controller', qty:4, lam:'1.2e-5',mttr:8,  cfg:'series' },
+  { name:'Door Control Unit',         qty:8, lam:'3.5e-6',mttr:2,  cfg:'series' },
+];
+
+function addRow(d) {
+  const id = rowId++;
+  const tr = document.createElement('tr');
+  tr.id = 'r'+id;
+  tr.innerHTML = `
+    <td class="c-muted" id="rn${id}" style="font-size:12px"></td>
+    <td><input type="text"   value="${d?.name??''}"   placeholder="부품명"    class="col-name"/></td>
+    <td><input type="number" value="${d?.qty??1}"    placeholder="1" min="1" class="col-qty"/></td>
+    <td><input type="text"   value="${d?.lam??''}"   placeholder="예: 5e-6"  class="col-lam"/></td>
+    <td><input type="number" value="${d?.mttr??0}"   placeholder="0" min="0" class="col-mttr"/></td>
+    <td><select class="col-cfg" style="background:var(--surf2);border:1px solid var(--border);border-radius:7px;padding:7px 8px;color:var(--text);font-family:'Inter',sans-serif;width:100%">
+          <option value="series"  ${(!d||d.cfg==='series' )&&'selected'}>직렬</option>
+          <option value="parallel"${(d&&d.cfg==='parallel')&&'selected'}>병렬</option>
+        </select></td>
+    <td><button class="btn btn-danger" onclick="removeRow(${id})">✕</button></td>`;
+  document.getElementById('inputBody').appendChild(tr);
+  renumber();
+}
+function removeRow(id) {
+  document.getElementById('r'+id)?.remove();
+  renumber();
+}
+function renumber() {
+  document.querySelectorAll('#inputBody tr').forEach((tr,i)=>{
+    tr.querySelector('[id^=rn]').textContent = i+1;
+  });
+}
+function resetAll() {
+  document.getElementById('inputBody').innerHTML='';
+  rowId=0;
+  document.getElementById('statGrid').innerHTML='';
+  document.getElementById('resultBody').innerHTML='';
+  document.getElementById('rbdSvg').innerHTML='';
+  defaults.forEach(addRow);
+}
+
+/* ── Helpers ── */
+const fmt  = (v,d=2) => Number(v).toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtE = v       => Number(v).toExponential(4);
+const fmtI = v       => Number(v).toLocaleString('ko-KR');
+
+/* ── State ── */
+let lastResults = [];
+
+/* ── Calculate ── */
+function calculate() {
+  const conf = parseFloat(document.getElementById('conf').value) / 100;
+  const yrs  = parseInt(document.getElementById('yrs').value, 10);
+  if (isNaN(conf) || conf < 0.5 || conf > 0.9999) { toast('⚠ 신뢰수준을 50~99.99로 입력해주세요','w'); return; }
+
+  const rows = document.querySelectorAll('#inputBody tr');
+  if (!rows.length) { toast('⚠ 부품을 1개 이상 입력해주세요','w'); return; }
+
+  lastResults = [];
+  let totalSpare = 0, errCnt = 0;
+  const resBody = document.getElementById('resultBody');
+  resBody.innerHTML = '';
+
+  rows.forEach((tr, idx) => {
+    const name   = tr.querySelector('.col-name').value.trim() || `Item ${idx+1}`;
+    const qty    = parseInt(tr.querySelector('.col-qty').value, 10);
+    const lambda = parseFloat(tr.querySelector('.col-lam').value);
+    const mttr   = parseFloat(tr.querySelector('.col-mttr').value)||0;
+    const cfg    = tr.querySelector('.col-cfg').value;
+
+    if (isNaN(lambda)||lambda<=0||isNaN(qty)||qty<=0) {
+      errCnt++;
+      lastResults.push(null);
+      resBody.innerHTML += `<tr><td class="c-muted">${idx+1}</td><td>${name}</td><td colspan="9" style="color:var(--red)">⚠ 입력 오류</td></tr>`;
+      return;
+    }
+    const r = calcItem(qty, lambda, mttr, yrs, conf);
+    lastResults.push({ name, qty, lambda, mttr, cfg, ...r });
+    totalSpare += r.spare;
+
+    const ok   = r.achieved >= conf;
+    const aCls = r.avail >= 99.9 ? 'c-good' : 'c-warn';
+    const cCls = ok ? 'c-good' : 'c-warn';
+    resBody.innerHTML += `
+      <tr>
+        <td class="c-muted">${idx+1}</td>
+        <td><strong>${name}</strong></td>
+        <td>${qty} ea</td>
+        <td class="c-muted" style="font-family:monospace">${fmtE(lambda)}</td>
+        <td class="c-info">${fmtI(Math.round(r.mtbf))}</td>
+        <td class="c-info">${fmtI(Math.round(r.sysMtbf))}</td>
+        <td class="${aCls}">${fmt(r.avail,4)}</td>
+        <td>${fmt(r.expFail,4)}</td>
+        <td style="font-size:16px;font-weight:800;color:var(--accent2)">${r.spare} ea</td>
+        <td class="${cCls}">${fmt(r.achieved*100,4)}</td>
+        <td>${ok?'<span class="badge-ok">충족</span>':'<span class="badge-ng">미달</span>'}</td>
+      </tr>`;
+  });
+
+  // Stats
+  document.getElementById('statGrid').innerHTML = `
+    <div class="stat"><div class="stat-val">${rows.length - errCnt}</div><div class="stat-lbl">분석 부품 수</div></div>
+    <div class="stat"><div class="stat-val" style="color:var(--accent2)">${fmtI(totalSpare)}</div><div class="stat-lbl">총 예비품 (ea)</div></div>
+    <div class="stat"><div class="stat-val" style="color:var(--green)">${fmt(conf*100,2)} %</div><div class="stat-lbl">목표 신뢰수준</div></div>
+    <div class="stat"><div class="stat-val">${yrs} yr</div><div class="stat-lbl">지원 년수</div></div>
+    <div class="stat"><div class="stat-val" style="color:${errCnt?'var(--red)':'var(--green)'}">${errCnt}</div><div class="stat-lbl">오류 항목</div></div>`;
+
+  drawRBD();
+  showTab('result');
+  toast('✓ 계산 완료','ok');
+}
+
+/* ── RBD ── */
+let rbdZoom = 1;
+const BW = 140, BH = 52, GAP = 80, PAD = 60, VGAP = 90;
+
+function drawRBD() {
+  const conf     = parseFloat(document.getElementById('conf').value) / 100;
+  const sysType  = document.getElementById('sysType').value;
+  const items    = lastResults.filter(Boolean);
+  const svg      = document.getElementById('rbdSvg');
+  if (!items.length) { svg.innerHTML=''; return; }
+
+  const cols     = Math.ceil(Math.sqrt(items.length));
+  const rows     = Math.ceil(items.length / cols);
+  const svgW     = PAD*2 + cols*(BW+GAP) - GAP + 120;
+  const svgH     = PAD*2 + rows*(BH+VGAP) - VGAP + 60;
+
+  let html = `<svg xmlns="http://www.w3.org/2000/svg" width="${svgW*rbdZoom}" height="${svgH*rbdZoom}" viewBox="0 0 ${svgW} ${svgH}">
+    <defs>
+      <marker id="arr" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+        <polygon points="0 0, 10 3.5, 0 7" fill="#6b7590"/>
+      </marker>
+      <filter id="glow"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs>
+    <rect width="100%" height="100%" fill="#1a1f2e" rx="12"/>`;
+
+  /* Source node */
+  const srcX = 20, srcY = svgH/2;
+  html += `<circle cx="${srcX}" cy="${srcY}" r="12" fill="#4f8ef7" filter="url(#glow)"/>
+           <text x="${srcX}" y="${srcY+5}" text-anchor="middle" fill="white" font-size="12" font-weight="bold">S</text>`;
+
+  /* Sink node */
+  const sinkX = svgW - 20, sinkY = svgH/2;
+  html += `<circle cx="${sinkX}" cy="${sinkY}" r="12" fill="#4f8ef7" filter="url(#glow)"/>
+           <text x="${sinkX}" y="${sinkY+5}" text-anchor="middle" fill="white" font-size="12" font-weight="bold">E</text>`;
+
+  /* Main bus lines */
+  if (sysType === 'series') {
+    const busY = svgH/2;
+    html += `<line x1="${srcX+12}" y1="${busY}" x2="${PAD}" y2="${busY}" stroke="#6b7590" stroke-width="1.5" stroke-dasharray="4,3"/>`;
+    html += `<line x1="${svgW-PAD-GAP+BW+40}" y1="${busY}" x2="${sinkX-12}" y2="${busY}" stroke="#6b7590" stroke-width="1.5" stroke-dasharray="4,3"/>`;
+  } else {
+    html += `<line x1="${srcX+12}" y1="${srcY}" x2="${PAD}" y2="${srcY}" stroke="#6b7590" stroke-width="1.5" stroke-dasharray="4,3"/>`;
+    html += `<line x1="${svgW-PAD-GAP+BW+40}" y1="${sinkY}" x2="${sinkX-12}" y2="${sinkY}" stroke="#6b7590" stroke-width="1.5" stroke-dasharray="4,3"/>`;
+  }
+
+  /* Blocks */
+  items.forEach((item, idx) => {
+    const col  = idx % cols;
+    const row  = Math.floor(idx / cols);
+    const bx   = PAD + col * (BW + GAP);
+    const by   = PAD + row * (BH + VGAP);
+    const ok   = item.achieved >= conf;
+    const fill = ok ? '#173024' : '#2b1f0a';
+    const stroke= ok ? '#34d058' : '#f0b429';
+
+    /* vertical connector for parallel */
+    if (sysType === 'parallel') {
+      const midX = PAD + (svgW - PAD*2 - BW) / 2;
+      html += `<line x1="${srcX+12}" y1="${srcY}" x2="${bx}" y2="${by+BH/2}" stroke="#4f8ef7" stroke-width="1" opacity="0.3"/>`;
+      html += `<line x1="${bx+BW}" y1="${by+BH/2}" x2="${sinkX-12}" y2="${sinkY}" stroke="#4f8ef7" stroke-width="1" opacity="0.3"/>`;
+    } else if (idx > 0) {
+      const prev  = idx - 1;
+      const pcol  = prev % cols;
+      const prow  = Math.floor(prev / cols);
+      const pbx   = PAD + pcol * (BW + GAP);
+      const pby   = PAD + prow * (BH + VGAP);
+      if (prow === row) {
+        html += `<line x1="${pbx+BW}" y1="${pby+BH/2}" x2="${bx}" y2="${by+BH/2}" stroke="#6b7590" stroke-width="1.5" marker-end="url(#arr)"/>`;
+      }
+    }
+
+    html += `
+      <rect x="${bx}" y="${by}" width="${BW}" height="${BH}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
+      <text x="${bx+BW/2}" y="${by+16}" text-anchor="middle" fill="${stroke}" font-size="10" font-weight="700">
+        ${item.name.length>16?item.name.slice(0,15)+'…':item.name}
+      </text>
+      <text x="${bx+BW/2}" y="${by+29}" text-anchor="middle" fill="#9aa3be" font-size="9">
+        λ=${fmtE(item.lambda)} | Avail ${item.avail.toFixed(3)}%
+      </text>
+      <text x="${bx+BW/2}" y="${by+43}" text-anchor="middle" fill="${stroke}" font-size="9" font-weight="700">
+        ✓ ${(item.achieved*100).toFixed(2)}%${ok?' ≥':' ＜'} ${(conf*100).toFixed(0)}%
+      </text>`;
+  });
+
+  html += `</svg>`;
+  svg.outerHTML = html.replace('<svg','<svg id="rbdSvg"');
+  document.getElementById('rbdSvg').outerHTML = html.replace('<svg','<svg id="rbdSvg"');
+  svg.style.display='block';
+}
+
+function zoomRbd(f, reset) {
+  rbdZoom = reset ? 1 : Math.min(3, Math.max(0.3, rbdZoom * f));
+  document.getElementById('rbdZoomTxt').textContent = `Zoom ${Math.round(rbdZoom*100)}%`;
+  drawRBD();
+}
+
+/* ── Tab switching ── */
+function showTab(id) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  document.getElementById('tab-'+id).classList.add('active');
+}
+
+/* ── Excel import ── */
+function loadExcel(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const wb   = XLSX.read(new Uint8Array(ev.target.result), {type:'array'});
+      const ws   = wb.Sheets[wb.SheetNames[0]];
+      const data = XLSX.utils.sheet_to_json(ws, {defval:''});
+      document.getElementById('inputBody').innerHTML='';
+      rowId=0;
+      data.forEach(row => {
+        addRow({
+          name: row['부품명']||row['name']||'',
+          qty:  row['수량']||row['qty']||1,
+          lam:  row['고장률']||row['lambda']||'',
+          mttr: row['MTTR']||row['mttr']||0,
+          cfg:  'series'
+        });
+      });
+      toast('✓ Excel 불러오기 완료','ok');
+    } catch(err) { toast('⚠ 파일 형식을 확인해주세요','w'); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+/* ── Exports ── */
+function exportCSV() {
+  const conf = document.getElementById('conf').value;
+  const yrs  = document.getElementById('yrs').value;
+  const ret  = document.getElementById('retPeriod').value;
+  const hdr  = '번호,부품명,수량(ea),고장률(λ/hr),MTBF(hr),시스템MTBF(hr),가용도(%),예상고장수,예비품수량(ea),달성신뢰수준(%),목표신뢰수준(%),지원년수(yr),반환주기(개월)';
+  const rows = lastResults.map((r,i) => {
+    if (!r) return `${i+1},,,,,,,,,,,,`;
+    return [i+1,`"${r.name}"`,r.qty,r.lambda.toExponential(4),
+            r.mtbf.toFixed(1),r.sysMtbf.toFixed(1),r.avail.toFixed(4),
+            r.expFail.toFixed(4),r.spare,(r.achieved*100).toFixed(4),conf,yrs,ret].join(',');
+  });
+  const csv  = '\uFEFF' + hdr + '\n' + rows.join('\n');
+  const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href=url; a.download=`RAM_Analysis_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click(); URL.revokeObjectURL(url);
+  toast('✓ CSV 저장됨','ok');
+}
+
+function exportExcel() {
+  if (typeof XLSX === 'undefined') { exportCSV(); return; }
+  const conf  = document.getElementById('conf').value;
+  const yrs   = document.getElementById('yrs').value;
+  const ret   = document.getElementById('retPeriod').value;
+  const hdr   = ['번호','부품명','수량(ea)','고장률(λ/hr)','MTBF(hr)','시스템MTBF(hr)','가용도(%)','예상고장수','예비품수량(ea)','달성신뢰수준(%)','목표신뢰수준(%)','지원년수(yr)','반환주기(개월)'];
+  const data  = [hdr, ...lastResults.map((r,i) => {
+    if (!r) return [i+1,'','','','','','','','','','','',''];
+    return [i+1,r.name,r.qty,r.lambda.toExponential(4),
+            +r.mtbf.toFixed(1),+r.sysMtbf.toFixed(1),+r.avail.toFixed(4),
+            +r.expFail.toFixed(4),r.spare,+(r.achieved*100).toFixed(4),+conf,+yrs,+ret];
+  })];
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(data);
+  ws['!cols'] = hdr.map((_,i)=>({wch:i===1?22:14}));
+  XLSX.utils.book_append_sheet(wb, ws, 'RAM Analysis');
+  XLSX.writeFile(wb, `RAM_Analysis_${new Date().toISOString().slice(0,10)}.xlsx`);
+  toast('✓ Excel 저장됨','ok');
+}
+
+/* ── Toast ── */
+function toast(msg, type) {
+  const el = document.getElementById('toast');
+  el.textContent=msg;
+  el.style.borderColor = type==='ok'?'var(--green)':'var(--yellow)';
+  el.style.color       = type==='ok'?'var(--green)':'var(--yellow)';
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2800);
+}
+
+/* ── Init ── */
+defaults.forEach(addRow);
+</script>
+</body>
+</html>
